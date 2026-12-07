@@ -1,6 +1,7 @@
 import { eventSessions, getEventBySlug, icsCalendar, nextSession } from "@/lib/events";
 
-export const revalidate = 900;
+// Only changes if the event is edited. See events/[slug]/page.tsx.
+export const revalidate = 86400;
 
 /**
  * /events/<slug>/calendar.ics: the event as a calendar file. On an iPhone this
@@ -21,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `inline; filename="${slug.replace(/[^a-z0-9-]/gi, "")}.ics"`,
-      "Cache-Control": "public, max-age=0, s-maxage=900",
+      "Cache-Control": "public, max-age=0, s-maxage=86400",
     },
   });
 }

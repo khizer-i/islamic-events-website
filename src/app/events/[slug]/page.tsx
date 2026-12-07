@@ -29,7 +29,10 @@ import {
 } from "@/lib/events";
 import { describeRule } from "@/lib/recurrence";
 
-export const revalidate = 900;
+// Each regeneration downloads the events table from Supabase, so this is
+// kept long. What the page shows only changes when its own event does, or
+// at midnight (see listedUntil in lib/events.ts).
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };

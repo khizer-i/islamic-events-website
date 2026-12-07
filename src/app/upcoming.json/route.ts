@@ -1,7 +1,9 @@
 import { eventCardData } from "@/components/EventCard";
 import { getUpcomingEvents } from "@/lib/events";
 
-export const revalidate = 900;
+// Hourly: each regeneration downloads the events table from Supabase, so a
+// new event can take up to an hour to appear here.
+export const revalidate = 3600;
 
 /**
  * Every upcoming event as the strings an event row shows. Event pages read
@@ -15,6 +17,6 @@ export const revalidate = 900;
 export async function GET() {
   const upcoming = await getUpcomingEvents();
   return Response.json(upcoming.map(eventCardData), {
-    headers: { "Cache-Control": "public, max-age=300, s-maxage=900" },
+    headers: { "Cache-Control": "public, max-age=300, s-maxage=3600" },
   });
 }

@@ -14,11 +14,12 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 export const alt = SITE_NAME;
 
-export const revalidate = 900;
+// The card only changes if the event is edited. See events/[slug]/page.tsx.
+export const revalidate = 86400;
 
 /**
  * None at build time, but having this at all makes each card static: made
- * on its first request, then cached and refreshed every 15 minutes. Without
+ * on its first request, then cached and refreshed daily. Without
  * it the card was redrawn, with a full read of the events table, every time
  * a link was previewed on WhatsApp or anywhere else.
  */

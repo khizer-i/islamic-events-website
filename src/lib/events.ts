@@ -119,16 +119,41 @@ function cleanRow(ev: EventRow): EventRow {
  */
 const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
 
+/**
+ * Only the columns the site shows. "*" also pulled source_ocr (the poster's
+ * raw OCR text) and confidence, which no page uses: about a fifth of every
+ * download, and this read runs on every page regeneration. It used up the
+ * free Supabase egress allowance in December 2026.
+ */
+const EVENT_COLUMNS = [
+  "id",
+  "created_at",
+  "title",
+  "organiser",
+  "start_datetime_utc",
+  "end_datetime_utc",
+  "venue_name",
+  "city",
+  "tags",
+  "notes",
+  "poster_url",
+  "source_caption",
+  "status",
+  "recurrence_rule",
+  "recurrence_text",
+  "recurrence_open",
+].join(",");
+
 export const getAllEvents = cache(async (): Promise<EventRow[]> => {
   let failure: string;
   try {
     const { data, error } = await supabase
       .from("events")
-      .select("*")
+      .select(EVENT_COLUMNS)
       .eq("status", "published")
       .order("start_datetime_utc", { ascending: true });
 
-    if (!error) return ((data ?? []) as EventRow[]).map(cleanRow);
+    if (!error) return ((data ?? []) as unknown as EventRow[]).map(cleanRow);
     failure = error.message;
   } catch (err) {
     failure = err instanceof Error ? err.message : String(err);

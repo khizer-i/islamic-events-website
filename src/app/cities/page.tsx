@@ -4,7 +4,9 @@ import Link from "next/link";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/structured-data";
 import { SITE_URL, cityUrl, getCitySummaries } from "@/lib/events";
 
-export const revalidate = 900;
+// Hourly: each regeneration downloads the events table from Supabase, so a
+// new event can take up to an hour to appear here.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Islamic events by city",

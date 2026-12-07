@@ -15,7 +15,9 @@ import {
   groupByMonth,
 } from "@/lib/events";
 
-export const revalidate = 900;
+// Hourly: each regeneration downloads the events table from Supabase, so a
+// new event can take up to an hour to appear here.
+export const revalidate = 3600;
 export const dynamicParams = true;
 
 type Props = { params: Promise<{ city: string }> };
