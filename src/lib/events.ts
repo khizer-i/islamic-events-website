@@ -174,37 +174,41 @@ export function eventSessions(ev: EventRow): EventRow[] {
 }
 
 /**
- * A timed event stays listed for 12 hours after it ends, so tonight's talk
- * is still there when someone looks it up afterwards.
- */
-const LISTED_AFTER_END_MS = 12 * 60 * 60 * 1000;
-
-/**
- * When an event drops off the upcoming lists, as ms since the epoch.
+ * When an event drops off the upcoming lists, as ms since the epoch: the end
+ * of the UK day on which it finishes.
+ *
+ * It used to be 12 hours after the end, which meant the upcoming list changed
+ * at odd times all through the day. Every page shows part of that list (the
+ * related events on each event page, the city counts, the calendar), so each
+ * change made all ~400 pages different and Vercel stored every one again,
+ * which used up the free ISR write allowance in December 2026. Ending the
+ * listing at midnight means the lists change once a day, not dozens of times.
  *
  * Reads the end through occurrenceEnd(), never end_datetime_utc directly:
  * older rows for a recurring class stored the LAST DATE OF THE SERIES there,
  * which kept a talk from 21 September listed as "upcoming" until 21 November.
- *
- * An event with no time printed (midnight) is listed until the end of its
- * last UK day. It used to count as ending at its 00:00 start, so it dropped
- * off the site at noon on the day itself. A timed event with no end uses
- * the same two-hour estimate as eventEnd().
+ * A timed event with no end uses the same two-hour estimate as eventEnd().
+ * An event with no time printed (midnight) counts as ending on its own day.
  */
 function listedUntil(ev: EventRow): number | null {
   const start = toDate(ev.start_datetime_utc);
   if (!start) return null;
   const end = occurrenceEnd(ev);
-  // A midnight end is a date with no time ("29th & 30th August"), so it
-  // means the whole of that day, like a midnight start.
-  if (end && formatTime(end.toISOString())) {
-    return end.getTime() + LISTED_AFTER_END_MS;
+  let finishes: Date;
+  if (end) {
+    finishes = end;
+  } else if (formatTime(ev.start_datetime_utc)) {
+    finishes = new Date(start.getTime() + ESTIMATED_DURATION_MS);
+  } else {
+    finishes = start;
   }
-  if (!end && formatTime(ev.start_datetime_utc)) {
-    return start.getTime() + ESTIMATED_DURATION_MS + LISTED_AFTER_END_MS;
-  }
-  const last = ukParts(end ?? start);
-  return ukWallToDate(last.y, last.mo, last.day, 23, 59).getTime();
+  return endOfUkDay(finishes);
+}
+
+/** 23:59 UK time on the day of the given instant, as ms since the epoch. */
+function endOfUkDay(d: Date): number {
+  const p = ukParts(d);
+  return ukWallToDate(p.y, p.mo, p.day, 23, 59).getTime();
 }
 
 function stillOn(ev: EventRow, now: number): boolean {
@@ -248,7 +252,9 @@ export const getCalendarSessions = cache(
   async (days = 49): Promise<EventRow[]> => {
     const all = await getAllEvents();
     const now = Date.now();
-    const horizon = now + days * 86_400_000;
+    // Whole UK days, so the window moves at midnight and not every minute
+    // (a moving edge would change the homepage on every regeneration).
+    const horizon = endOfUkDay(new Date(now + days * 86_400_000));
     const out: EventRow[] = [];
     for (const ev of all) {
       for (const s of eventSessions(ev)) {
@@ -329,38 +335,6 @@ export const getEventsInCity = cache(
     };
   }
 );
-
-export type RelatedEvents = {
-  /** Upcoming events in the same city, which the city heading can claim. */
-  sameCity: EventRow[];
-  /** Upcoming events anywhere else, headed separately so the page stays honest. */
-  elsewhere: EventRow[];
-};
-
-/**
- * Other upcoming events to cross-link from an event page, kept in two buckets.
- *
- * These used to be concatenated and sliced, which meant a city with only two
- * upcoming events had its list padded out to six from other cities under a
- * heading reading "More upcoming events in <city>". The buckets are returned
- * separately so the page can head each one for what it actually is.
- */
-export async function getRelatedEvents(
-  ev: EventRow,
-  limit = 6
-): Promise<RelatedEvents> {
-  const upcoming = await getUpcomingEvents();
-  const others = upcoming.filter((e) => e.id !== ev.id);
-
-  const sameCity = ev.city
-    ? others.filter((e) => e.city === ev.city).slice(0, limit)
-    : [];
-  const elsewhere = others
-    .filter((e) => !ev.city || e.city !== ev.city)
-    .slice(0, Math.max(0, limit - sameCity.length));
-
-  return { sameCity, elsewhere };
-}
 
 /* ------------------------------------------------------------------ */
 /* Presentation helpers                                                */
@@ -546,6 +520,9 @@ export function icsCalendar(ev: EventRow): string | null {
     start,
     end,
     repeat: rrule ? { rrule, ukStamp } : null,
+    // A fixed stamp, so the file is the same on every regeneration and
+    // Vercel does not store a new copy every 15 minutes.
+    now: toDate(ev.created_at) ?? start,
   });
 }
 

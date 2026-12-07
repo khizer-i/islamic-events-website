@@ -20,9 +20,9 @@ export const dynamicParams = true;
 
 type Props = { params: Promise<{ city: string }> };
 
+/** Made on first visit rather than at build time; see events/[slug]/page.tsx. */
 export async function generateStaticParams() {
-  const cities = await getCitySummaries();
-  return cities.map((c) => ({ city: c.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -66,9 +66,12 @@ export default async function CityPage({ params }: Props) {
 
   const { upcoming, past } = await getEventsInCity(city.name);
   const months = groupByMonth(upcoming);
+  // Names only, in A to Z order. These chips used to show each city's event
+  // count, sorted by it, so any event published or finished anywhere changed
+  // every city page and Vercel stored them all again (December 2026).
   const otherCities = (await getCitySummaries())
     .filter((c) => c.slug !== city.slug && c.upcoming > 0)
-    .slice(0, 14);
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <main className="mx-auto max-w-[860px] px-5 py-10 md:px-10 md:py-12">
@@ -148,7 +151,6 @@ export default async function CityPage({ params }: Props) {
                 className="border border-rule px-3 py-1.5 text-[12px] text-muted transition-colors hover:border-rule-strong hover:text-ink"
               >
                 {c.name}
-                <span className="ml-1.5 text-faint">{c.upcoming}</span>
               </Link>
             ))}
           </div>

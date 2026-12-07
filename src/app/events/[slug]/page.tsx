@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import EventCard from "@/components/EventCard";
+import RelatedEvents from "@/components/RelatedEvents";
 import RichText from "@/components/RichText";
 import ShareButtons from "@/components/ShareButtons";
 import { SITE_NAME, WHATSAPP_CHANNEL_URL } from "@/lib/brand";
@@ -15,7 +15,6 @@ import {
   eventDescription,
   eventEnd,
   eventSessions,
-  eventSlug,
   eventTitle,
   eventUrl,
   formatDateLong,
@@ -23,9 +22,7 @@ import {
   formatHijri,
   formatTagLabel,
   formatTime,
-  getAllEvents,
   getEventBySlug,
-  getRelatedEvents,
   getUpcomingEvents,
   googleCalendarUrl,
   nextSession,
@@ -37,9 +34,15 @@ export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };
 
+/**
+ * Nothing is made at build time: each page is made on its first visit, then
+ * cached and refreshed like the rest. Building all ~340 pages on every
+ * deploy stored a fresh copy of each one with Vercel, which counted against
+ * the free ISR write allowance (December 2026). Returning [] still keeps the
+ * pages static, as opposed to rendering on every request.
+ */
 export async function generateStaticParams() {
-  const events = await getAllEvents();
-  return events.map((ev) => ({ slug: eventSlug(ev) }));
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -106,7 +109,6 @@ export default async function EventPage({ params }: Props) {
   const endTime = end ? formatTime(end.iso) : null;
   const hijri = formatHijri(shown.start_datetime_utc);
   const gcal = googleCalendarUrl(shown);
-  const related = await getRelatedEvents(event);
   // Google wants each date of a repeating event as its own Event, so a
   // series lists its next few sessions (all at this one page).
   const eventLd = (series && next ? upcomingSessions.slice(0, 6) : [event])
@@ -349,42 +351,7 @@ export default async function EventPage({ params }: Props) {
         </div>
       </div>
 
-      {related.sameCity.length > 0 || related.elsewhere.length > 0 ? (
-        <section className="mt-16 border-t border-rule-strong pt-8">
-          {related.sameCity.length > 0 ? (
-            <>
-              <h2 className="font-display text-[21px] font-medium tracking-[-0.3px]">
-                More upcoming events in {event.city}
-              </h2>
-              <ul className="mt-3">
-                {related.sameCity.map((ev) => (
-                  <EventCard key={ev.id} event={ev} />
-                ))}
-              </ul>
-            </>
-          ) : null}
-
-          {related.elsewhere.length > 0 ? (
-            <div className={related.sameCity.length > 0 ? "mt-10" : undefined}>
-              <h2 className="font-display text-[21px] font-medium tracking-[-0.3px]">
-                {event.city ? "Elsewhere in the UK" : "More upcoming events"}
-              </h2>
-              <ul className="mt-3">
-                {related.elsewhere.map((ev) => (
-                  <EventCard key={ev.id} event={ev} />
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <Link
-            href="/events"
-            className="mt-5 inline-block text-[13px] font-medium text-accent hover:underline"
-          >
-            Browse all upcoming events →
-          </Link>
-        </section>
-      ) : null}
+      <RelatedEvents eventId={event.id} city={event.city} />
     </main>
   );
 }
