@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 
+import { track } from "@/lib/analytics";
 import { MAX_IMAGE_CHARS } from "@/lib/upload-limits";
 import {
   DAY_CODES,
@@ -526,6 +527,9 @@ export default function SubmitEventForm({ siteKey }: { siteKey: string }) {
       setEndMode(readRepeat.count ? "count" : readRepeat.until ? "until" : "open");
       setToken(data.token);
       setStage("review");
+      // Step 1 of 2: the poster was read. Compare with submit_event to see
+      // how many people drop off at the review form.
+      track("submit_poster_read");
       showTop();
     } catch {
       resetCaptcha();
@@ -560,6 +564,10 @@ export default function SubmitEventForm({ siteKey }: { siteKey: string }) {
       });
       if (ok) {
         setStage("done");
+        track("submit_event", {
+          repeats,
+          wants_email: Boolean(notifyEmail.trim()),
+        });
         showTop();
       } else {
         setError(data.error ?? "Something went wrong. Please try again.");

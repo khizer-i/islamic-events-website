@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { track } from "@/lib/analytics";
 import { WHATSAPP_CHANNEL_URL } from "@/lib/brand";
 
 type State = "idle" | "sending" | "done" | "error";
@@ -53,6 +54,7 @@ export default function SubscribeForm({
 
       if (res.ok && data.ok) {
         setState("done");
+        track("newsletter_signup", { source, city: chosenCity || "all" });
       } else {
         setState("error");
         setMessage(data.error ?? "Something went wrong. Please try again.");
@@ -95,6 +97,8 @@ export default function SubscribeForm({
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent underline underline-offset-2 hover:text-accent-hover"
+              data-track="whatsapp_channel_click"
+              data-track-location="subscribe_form"
             >
               Follow our channel
             </a>{" "}

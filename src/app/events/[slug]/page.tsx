@@ -286,12 +286,18 @@ export default async function EventPage({ params }: Props) {
                   <div className="flex gap-2.5">
                     <a
                       href={`${eventUrl(event)}/calendar.ics`}
+                      data-track="add_to_calendar"
+                      data-track-method="apple_outlook"
+                      data-track-city={event.city ?? undefined}
                       className="flex h-12 flex-1 items-center justify-center bg-fill text-[14px] font-medium text-fill-text transition-opacity hover:opacity-85"
                     >
                       Apple / Outlook
                     </a>
                     <a
                       href={gcal}
+                      data-track="add_to_calendar"
+                      data-track-method="google"
+                      data-track-city={event.city ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex h-12 flex-1 items-center justify-center bg-fill text-[14px] font-medium text-fill-text transition-opacity hover:opacity-85"
@@ -309,6 +315,8 @@ export default async function EventPage({ params }: Props) {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-accent underline underline-offset-2 hover:text-accent-hover"
+                  data-track="whatsapp_channel_click"
+                  data-track-location="event_page"
                 >
                   our WhatsApp channel
                 </a>

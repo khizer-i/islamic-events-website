@@ -6,6 +6,7 @@ import Link from "next/link";
 import Script from "next/script";
 import CurrentYear from "@/components/CurrentYear";
 import SiteHeader from "@/components/SiteHeader";
+import ClickTracking from "@/components/ClickTracking";
 import { SITE_NAME, SITE_URL, WHATSAPP_CHANNEL_URL } from "@/lib/brand";
 
 const newsreader = Newsreader({
@@ -97,6 +98,7 @@ export default function RootLayout({
           }}
         />
 
+        <ClickTracking />
         <SiteHeader />
 
         <div className="flex-1">{children}</div>
@@ -121,6 +123,8 @@ export default function RootLayout({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-ink"
+                data-track="whatsapp_channel_click"
+                data-track-location="footer"
               >
                 WhatsApp channel
               </a>

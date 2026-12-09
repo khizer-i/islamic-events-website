@@ -45,6 +45,8 @@ export default function ShareButtons({
     <div className="flex gap-2.5">
       <a
         href={whatsapp}
+        data-track="share"
+        data-track-method="whatsapp"
         target="_blank"
         rel="noopener noreferrer"
         className="flex h-12 flex-1 items-center justify-center border border-rule-strong text-[14px] font-medium transition-colors hover:bg-paper-sunk"
@@ -55,6 +57,8 @@ export default function ShareButtons({
       <button
         type="button"
         onClick={handleCopy}
+        data-track="share"
+        data-track-method="copy_link"
         className="flex h-12 flex-1 cursor-pointer items-center justify-center border border-rule-strong text-[14px] font-medium transition-colors hover:bg-paper-sunk"
       >
         {copied ? "Link copied" : "Copy link"}
