@@ -4,6 +4,7 @@ import { CONTACT_EMAIL, SITE_URL } from "@/lib/brand";
 import { getUpcomingEvents } from "@/lib/events";
 import { sendBatch, resendConfigured, type OutgoingEmail } from "@/lib/resend";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { monthNotice } from "@/lib/month-notice";
 import { buildWeeklyEmail, emailCity, eventsThisWeek } from "@/lib/weekly-email";
 
 export const runtime = "nodejs";
@@ -43,10 +44,13 @@ function unsubscribeHeaders(token: string): Record<string, string> {
  *   ?test=you@example.com    send one copy to that address only
  */
 export async function GET(request: Request) {
-  if (!authorised(request)) return json(401, { error: "Unauthorised." });
-
   const params = new URL(request.url).searchParams;
+  // A preview sends nothing, so on a local dev server it needs no secret.
+  const devPreview = process.env.NODE_ENV === "development" && params.has("preview");
+  if (!devPreview && !authorised(request)) return json(401, { error: "Unauthorised." });
+
   const thisWeek = eventsThisWeek(await getUpcomingEvents());
+  const notice = monthNotice();
 
   const preview = params.get("preview");
   if (preview !== null) {
@@ -54,6 +58,7 @@ export async function GET(request: Request) {
       city: emailCity(preview),
       thisWeek,
       unsubscribeUrl: unsubscribeUrl("preview"),
+      notice,
     });
     if (!email) return new Response("Nothing on in the next seven days.", { status: 200 });
     return new Response(email.html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
@@ -67,6 +72,7 @@ export async function GET(request: Request) {
       city: emailCity(params.get("city")),
       thisWeek,
       unsubscribeUrl: unsubscribeUrl("test"),
+      notice,
     });
     if (!email) return json(200, { sent: 0, reason: "Nothing on in the next seven days." });
     await sendBatch(
@@ -92,6 +98,7 @@ export async function GET(request: Request) {
       city: emailCity(s.city),
       thisWeek,
       unsubscribeUrl: unsubscribeUrl(s.confirm_token),
+      notice,
     });
     if (!built) continue;
     outgoing.push({

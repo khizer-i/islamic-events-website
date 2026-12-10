@@ -14,6 +14,7 @@ import {
   formatTime,
 } from "./event-format";
 import { LONDON, londonArea } from "./london";
+import type { MonthNotice } from "./month-notice";
 
 export const WINDOW_DAYS = 7;
 const ELSEWHERE_LIMIT = 12;
@@ -38,6 +39,17 @@ export type WeeklyEmail = { subject: string; html: string; text: string };
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+function htmlNotice(n: MonthNotice): string {
+  return `<tr><td style="padding:22px 0 0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3e6e0"><tr><td style="padding:16px 18px;border-left:3px solid #7b2e1e">
+<div style="font-size:19px;font-weight:600;color:#14130f">${esc(n.heading)}</div>
+<div style="margin-top:6px;font-size:15px;line-height:1.55;color:#14130f">${esc(n.body)}</div>
+<a href="${esc(n.url)}" style="display:inline-block;margin-top:10px;font-size:15px;font-weight:600;color:#7b2e1e">${esc(n.linkText)} &rarr;</a>
+</td></tr></table></td></tr>`;
+}
 
 const C = { paper: "#faf8f3", ink: "#14130f", muted: "#6b6558", rule: "#e9e4d8", accent: "#7b2e1e" };
 
@@ -81,8 +93,10 @@ export function buildWeeklyEmail(opts: {
   city: string | null;
   thisWeek: EventRow[];
   unsubscribeUrl: string;
+  /** "Rajab has begun", in a month's first week; see lib/month-notice.ts. */
+  notice?: MonthNotice | null;
 }): WeeklyEmail | null {
-  const { city, thisWeek, unsubscribeUrl } = opts;
+  const { city, thisWeek, unsubscribeUrl, notice } = opts;
   if (thisWeek.length === 0) return null;
 
   const local = city ? thisWeek.filter((ev) => ev.city?.toLowerCase() === city.toLowerCase()) : [];
@@ -90,11 +104,12 @@ export function buildWeeklyEmail(opts: {
   const elsewhere = rest.slice(0, city ? ELSEWHERE_LIMIT : ELSEWHERE_LIMIT * 2);
   const more = rest.length - elsewhere.length;
 
-  const subject = city
+  const baseSubject = city
     ? local.length
       ? `This week in ${city}: ${local.length} event${local.length === 1 ? "" : "s"}`
       : `This week's Islamic events across the UK`
     : `This week's Islamic events: ${thisWeek.length} across the UK`;
+  const subject = notice ? `${notice.heading}, and ${lowerFirst(baseSubject)}` : baseSubject;
 
   const sections: [string, EventRow[], string?][] = city
     ? [
@@ -114,6 +129,7 @@ export function buildWeeklyEmail(opts: {
 <tr><td style="font-size:13px;color:${C.muted}">${esc(SITE_NAME)}</td></tr>
 <tr><td style="padding:6px 0 0;font-size:26px;font-weight:600">The week ahead</td></tr>
 <tr><td style="padding:6px 0 0;font-size:15px;color:${C.muted}">What's on over the next seven days${city ? `, starting with ${esc(city)}` : ""}.</td></tr>
+${notice ? htmlNotice(notice) : ""}
 ${sections.map(([h, evs, empty]) => htmlSection(h, evs, empty)).join("")}
 <tr><td style="padding:18px 0 0;border-top:1px solid ${C.rule};font-size:15px">
 <a href="${calendarUrl}" style="color:${C.accent}">See the full calendar</a>${moreLine ? ` <span style="color:${C.muted}">${esc(moreLine)}</span>` : ""}
@@ -124,6 +140,7 @@ ${sections.map(([h, evs, empty]) => htmlSection(h, evs, empty)).join("")}
 
   const text = [
     `${SITE_NAME}: the week ahead`,
+    ...(notice ? [`${notice.heading.toUpperCase()}\n\n${notice.body}\n${notice.linkText}: ${notice.url}`] : []),
     ...sections.map(([h, evs, empty]) => textSection(h, evs, empty)),
     `Full calendar: ${calendarUrl}${moreLine ? ` (${moreLine})` : ""}`,
     `Know of an event that isn't listed? Send us the poster: ${submitUrl}`,
