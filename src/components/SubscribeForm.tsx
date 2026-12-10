@@ -106,41 +106,40 @@ export default function SubscribeForm({
           </p>
         </div>
 
-        <form onSubmit={submit} className="flex flex-col gap-2.5">
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <label className="sr-only" htmlFor="subscribe-email">
-              Email address
-            </label>
-            <input
-              id="subscribe-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              className="h-12 flex-1 border border-rule-strong bg-paper px-3.5 text-[14px] text-ink placeholder:text-faint"
-            />
-
-            <button
-              type="submit"
-              disabled={state === "sending"}
-              className="h-12 cursor-pointer bg-fill px-6 text-[14px] font-medium text-fill-text transition-opacity hover:opacity-85 disabled:opacity-50"
-            >
-              {state === "sending" ? "Adding…" : "Subscribe"}
-            </button>
-          </div>
+        {/*
+          One column on phones (email, city, button, each full width); from
+          the sm breakpoint the button sits beside the email box. The email
+          box used to have flex-1 in a column, which squashed it to a sliver
+          on phones. Inputs are 16px on phones so iOS does not zoom in.
+        */}
+        <form
+          onSubmit={submit}
+          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-2.5"
+        >
+          <label className="sr-only" htmlFor="subscribe-email">
+            Email address
+          </label>
+          <input
+            id="subscribe-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+            className="h-12 w-full border border-rule-strong bg-paper px-3.5 text-[16px] text-ink placeholder:text-faint sm:col-start-1 sm:row-start-1 sm:text-[14px]"
+          />
 
           {cities.length > 0 ? (
-            <>
-              <label className="sr-only" htmlFor="subscribe-city">
-                City
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label htmlFor="subscribe-city" className="text-[12px] text-muted">
+                Events from
               </label>
               <select
                 id="subscribe-city"
                 value={chosenCity}
                 onChange={(e) => setChosenCity(e.target.value)}
-                className="h-11 cursor-pointer border border-rule bg-paper px-3 text-[13px] text-ink"
+                className="h-12 w-full cursor-pointer border border-rule bg-paper px-3 text-[16px] text-ink sm:h-11 sm:text-[13px]"
               >
                 <option value="">Anywhere in the UK</option>
                 {cities.map((c) => (
@@ -149,8 +148,16 @@ export default function SubscribeForm({
                   </option>
                 ))}
               </select>
-            </>
+            </div>
           ) : null}
+
+          <button
+            type="submit"
+            disabled={state === "sending"}
+            className="h-12 w-full cursor-pointer bg-fill px-6 text-[15px] font-medium text-fill-text transition-opacity hover:opacity-85 disabled:opacity-50 sm:col-start-2 sm:row-start-1 sm:w-auto sm:text-[14px]"
+          >
+            {state === "sending" ? "Adding…" : "Subscribe"}
+          </button>
 
           {/* Honeypot: real people never fill this in. */}
           <div aria-hidden className="hidden">
@@ -166,12 +173,12 @@ export default function SubscribeForm({
           </div>
 
           {state === "error" && message ? (
-            <p role="alert" className="text-[13px] text-accent">
+            <p role="alert" className="text-[13px] text-accent sm:col-span-2">
               {message}
             </p>
           ) : null}
 
-          <p className="text-[12px] leading-[1.5] text-faint">
+          <p className="text-[12px] leading-[1.5] text-faint sm:col-span-2">
             We only use your address to send this email. Unsubscribe any time.
           </p>
         </form>

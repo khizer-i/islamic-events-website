@@ -4,6 +4,8 @@ import EventCalendar from "@/components/EventCalendar";
 import SubscribeForm from "@/components/SubscribeForm";
 import { JsonLd, eventListJsonLd, websiteJsonLd } from "@/lib/structured-data";
 import { toCalendarEvent, ukDayKey } from "@/lib/calendar";
+import { hijriMonthRange } from "@/lib/hijri";
+import { RAJAB } from "@/lib/hijri-months";
 import {
   cityUrl,
   getCalendarSessions,
@@ -28,6 +30,11 @@ export default async function HomePage() {
 
   const activeCities = citySummaries.filter((c) => c.upcoming > 0);
 
+  // While Rajab is on, point to its page.
+  const rajab = hijriMonthRange(RAJAB.month);
+  const today = ukDayKey(new Date());
+  const rajabNow = rajab && today >= rajab.start && today <= rajab.end ? rajab : null;
+
   return (
     <main className="mx-auto max-w-[1440px] px-5 pb-12 md:px-10">
       <JsonLd
@@ -49,6 +56,13 @@ export default async function HomePage() {
           collected from posters shared by the community and listed here for
           free.
         </p>
+        {rajabNow ? (
+          <p className="mt-3 text-[14px]">
+            <Link href="/rajab" className="font-medium text-accent hover:underline">
+              {rajabNow.monthName} {rajabNow.year} has begun: see events during the month →
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <EventCalendar
